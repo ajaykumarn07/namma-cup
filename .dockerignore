@@ -1,6 +1,10 @@
+node_modules
 **/node_modules
-client/dist
-server/data
-.env
+dist
 .git
-*.db*
+.env
+.env.*
+**/*.db
+**/*.db-wal
+**/*.db-shm
+server/data

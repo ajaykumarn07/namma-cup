@@ -1,5 +1,4 @@
 import bcrypt from 'bcryptjs';
-import crypto from 'node:crypto';
 import { config, SIZES, DELIVERY_FEE_CENTS, FREE_DELIVERY_OVER_CENTS } from './config.js';
 
 const MENU = [
@@ -61,16 +60,13 @@ export function migratePricesToInr(db) {
   return true;
 }
 
-// Creates the admin account on first boot. If ADMIN_PASSWORD is not set, a random
-// one is generated and printed ONCE to the server log.
+// Bootstrap from server-only configuration; never overwrite an existing admin.
 export function seedAdmin(db) {
   const exists = db.prepare(`SELECT 1 FROM users WHERE role = 'admin' LIMIT 1`).get();
   if (exists) return;
-  let password = config.adminPassword;
-  let generated = false;
-  if (!password) {
-    password = crypto.randomBytes(9).toString('base64url');
-    generated = true;
+  const password = config.adminPassword;
+  if (password.trim().length < 8 || password.trim() === 'replace-with-a-strong-unique-password') {
+    throw new Error('Set ADMIN_PASSWORD in the root .env to a unique password of at least 8 characters before creating the first admin account.');
   }
   const hash = bcrypt.hashSync(password, 10);
   db.prepare(`INSERT INTO users (name, email, password_hash, role) VALUES (?,?,?, 'admin')`).run(
@@ -79,12 +75,17 @@ export function seedAdmin(db) {
     hash
   );
   console.log(`Admin account created: ${config.adminEmail}`);
-  if (generated) console.log(`Generated admin password (shown once): ${password}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { openDb } = await import('./db.js');
   const db = openDb(config.dbPath);
-  console.log(seedProducts(db) ? 'Menu seeded.' : 'Menu already present.');
-  seedAdmin(db);
+  try {
+    console.log(seedProducts(db) ? 'Menu seeded.' : 'Menu already present.');
+    migratePricesToInr(db);
+    // The database can be provisioned before private admin credentials are set.
+    if (!process.argv.includes('--menu-only')) seedAdmin(db);
+  } finally {
+    db.close();
+  }
 }

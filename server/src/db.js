@@ -1,10 +1,54 @@
-import Database from 'better-sqlite3';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 
+const require = createRequire(import.meta.url);
+
+// Keep the upstream driver when installed. Node's bundled SQLite is a fallback
+// for environments without native addon builds; it uses the same on-disk DB.
+function connect(file) {
+  try {
+    const Database = require('better-sqlite3');
+    return new Database(file);
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND' && error.code !== 'ERR_DLOPEN_FAILED' &&
+        !error.message.includes('Could not locate the bindings file')) throw error;
+    const { DatabaseSync } = require('node:sqlite');
+    const db = new DatabaseSync(file);
+    const prepare = db.prepare.bind(db);
+    db.prepare = (sql) => {
+      const statement = prepare(sql);
+      const get = statement.get.bind(statement);
+      const all = statement.all.bind(statement);
+      // Match the plain row objects returned by the upstream SQLite driver.
+      statement.get = (...args) => {
+        const row = get(...args);
+        return row === undefined ? undefined : { ...row };
+      };
+      statement.all = (...args) => all(...args).map((row) => ({ ...row }));
+      return statement;
+    };
+    let transactionId = 0;
+    db.pragma = (statement) => db.prepare(`PRAGMA ${statement}`).all();
+    db.transaction = (work) => (...args) => {
+      const savepoint = `namma_transaction_${++transactionId}`;
+      db.exec(`SAVEPOINT ${savepoint}`);
+      try {
+        const result = work(...args);
+        db.exec(`RELEASE ${savepoint}`);
+        return result;
+      } catch (err) {
+        db.exec(`ROLLBACK TO ${savepoint}; RELEASE ${savepoint}`);
+        throw err;
+      }
+    };
+    return db;
+  }
+}
+
 export function openDb(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new Database(file);
+  const db = connect(file);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(`

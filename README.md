@@ -1,48 +1,41 @@
-# ನamma Cup — coffee ordering app
+# Namma Cup
 
-React (Vite) front end + Node/Express API + SQLite. One container, one volume.
+A responsive coffee-ordering storefront based on **ajaykumarn07/namma-cup**. The original twelve-item menu, rupee pricing, cash checkout, account features, order tracking, and café administration are preserved.
 
-**Features:** menu with search and categories · product detail with sizes · cart · checkout (delivery or pickup, cash) ·
-order history with live status tracking · email/password accounts · admin dashboard (manage menu, update order status).
+## The palette
 
-## Run locally (development)
+| Visual role | Color | Use |
+| --- | --- | --- |
+| 60% foundation | `#EEE5D4` cream | Page backgrounds, cards, forms, and dialogs |
+| 30% structure | `#1D4A35` forest green | Hero, headings, navigation, and selected controls |
+| 10% accent | `#F2462E` tomato red | Order buttons, highlights, and brand details |
 
-The server reads environment settings from the root `.env` file. The checked-in `.env.example` is a template; it is safe to leave `ADMIN_PASSWORD` blank locally, in which case a new database gets a randomly generated admin password printed once in the server console. Existing admin credentials are not changed by environment settings.
+The storefront uses React JSX and JavaScript, with shared theme tokens in `src/index.css`. It includes locally hosted DM Sans and DM Serif Display, original coffee photography assets, responsive layouts, keyboard-friendly dialogs, and reduced-motion support.
 
-```bash
-npm run install:all
-npm run dev:server     # API on :3000
-npm run dev:client     # UI on http://localhost:5173 (proxies /api to :3000)
+## Server connection
+
+Option B's UI always calls the original Express API at `/api`. Menu items, authentication, checkout, order history and administration use the server's SQLite database; only the cart is stored locally. In development, Vite proxies `/api` to port 3000.
+
+**On your existing server:** serve this build's `dist` as the original `client/dist`, or point `CLIENT_DIST` at its absolute path. Keep the existing `.env` and SQLite volume; no accounts or orders need to be copied.
+
+**Existing live server:** set `NAMMA_SERVER_ORIGIN` in Vercel to your server's HTTPS origin (without `/api`) and redeploy. The proxy forwards the original HttpOnly session cookie and never switches databases if the upstream is unavailable. A GitHub repository URL is not an API host. Without a configured host, the deployed preview runs the same API with temporary, per-instance SQLite storage; preview orders do not reach your café.
+
+## Connected café
+
+```sh
+npm ci
+test -f .env || cp .env.example .env
+# Edit .env: replace the ADMIN_PASSWORD placeholder and set ADMIN_EMAIL.
+# For production, also configure JWT_SECRET and persistent database storage.
+npm run seed
+npm run build:cafe
+npm run serve:cafe
 ```
 
-On first boot the server seeds a sample menu and creates an admin account. With no `ADMIN_PASSWORD` set, a random
-password is printed once in the server console. Admin email defaults to `admin@embercup.local`.
+The server reads `ADMIN_PASSWORD` from the root `.env` when creating the first admin account. It rejects the placeholder and never logs the password. Existing admins can change their password under **My account**. Keep `.env` private; only the placeholder template `.env.example` belongs in Git.
 
-```bash
-npm test               # API tests (auth, pricing, permissions)
-```
+This serves the updated UI and the original Express/SQLite API on the same origin. Alternatively, use the included Dockerfile and Docker Compose configuration for a persistent, HTTPS-enabled deployment. See **STOREFRONT.md** for setup and migration details.
 
-## Deploy (Docker on any VPS)
+## Database
 
-1. Point your domain's DNS A record at the server. Install Docker + Compose.
-2. `cp .env.example .env`, then set `DOMAIN`, `JWT_SECRET` (`openssl rand -hex 32`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
-3. `docker compose up -d --build`
-4. Open `https://your-domain`, sign in at `/login` with the admin account, manage the menu under **Admin**.
-
-Caddy obtains and renews the HTTPS certificate automatically. Data lives in the `embercup-data` volume.
-
-**Backup:** copy the `embercup-data` volume, or run `docker compose exec embercup node -e "const D=require('better-sqlite3');new D('/data/embercup.db').backup('/data/backup.db')"` and download `/data/backup.db`.
-
-**Update:** `git pull && docker compose up -d --build`
-
-No domain / no HTTPS (testing only): run `docker build -t embercup . && docker run -p 3000:3000 -e JWT_SECRET=test -e COOKIE_SECURE=false -v embercup:/data embercup`.
-
-## Known limits (read before real customers)
-
-- **No online payments.** Orders are cash on delivery/pickup. Adding Stripe means a payment-intent endpoint plus a webhook that marks orders paid.
-- **No password reset / email verification.** Needs an email provider.
-- **SQLite, single instance.** Fine for one shop; do not run multiple replicas on the same file.
-- **Live tracking is polling (8 s)**, not websockets.
-- **Menu illustrations are built-in SVGs.** There is no image upload; add object storage if you want real photos.
-- **No order notifications** to staff; the admin page refreshes every 10 s while open.
-- Prices are in Indian rupees (INR); tax is not calculated.
+`npm run seed` runs `server/src/seed.js` to create the SQLite schema and seed the twelve menu items. The database is stored at `server/data/embercup.db` unless `DB_PATH` is set. Running the command again does not duplicate menu items or create an admin account. Keep the database private and on persistent storage.

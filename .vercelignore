@@ -1,0 +1,9 @@
+server/data/
+.env
+.env.*
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/node_modules/
+Dockerfile
+docker-compose.yml

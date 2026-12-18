@@ -328,7 +328,7 @@ export function createApp(db, { staticDir, authLimit = 30 } = {}) {
     app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(staticDir, 'index.html')));
   }
 
-  // eslint-disable-next-line no-unused-vars
+  // Express recognizes error handlers by their four-argument signature.
   app.use((err, _req, res, _next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
