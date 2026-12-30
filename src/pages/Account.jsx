@@ -62,7 +62,7 @@ export function AuthPage({ mode }) {
       <div className="auth-box">
         <div className="auth-art">
           <img
-            src="/images/coffee-hero.webp"
+            src="/images/coffee-hero.jpg"
             alt="A warm cup of coffee at Namma Cup"
           />
           <div />

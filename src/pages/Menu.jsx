@@ -147,8 +147,8 @@ export function MenuPage() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-photograph">
           <img
-            src="/images/coffee-hero.webp"
-            alt="A freshly poured rosetta latte in a ceramic cup on our forest-green coffee table"
+            src="/images/coffee-hero.jpg"
+            alt="A latte with latte art in a ceramic cup"
             fetchPriority="high"
             width="1536"
             height="1024"
@@ -337,7 +337,7 @@ export function StoryPage() {
         </div>
         <div className="story-photo">
           <img
-            src="/images/coffee-hero.webp"
+            src="/images/coffee-hero.jpg"
             alt="Our signature coffee, poured with care"
           />
           <CoffeeSeal />
