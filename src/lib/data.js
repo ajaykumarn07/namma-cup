@@ -162,7 +162,7 @@ const fallback = {
   muffin: "muffin",
 };
 export const photo = (p) =>
-  `/images/${pictures[p.name] || fallback[p.art] || "flat-white"}.webp`;
+  `/images/${pictures[p.name] || fallback[p.art] || "flat-white"}.jpg`;
 export const defaultSize = (p) => (p.category === "Bakery" ? "S" : "M");
 export const money = (paise) =>
   new Intl.NumberFormat("en-IN", {
