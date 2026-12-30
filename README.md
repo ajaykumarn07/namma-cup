@@ -39,3 +39,8 @@ This serves the updated UI and the original Express/SQLite API on the same origi
 ## Database
 
 `npm run seed` runs `server/src/seed.js` to create the SQLite schema and seed the twelve menu items. The database is stored at `server/data/embercup.db` unless `DB_PATH` is set. Running the command again does not duplicate menu items or create an admin account. Keep the database private and on persistent storage.
+
+## Development Workflow
+
+This project uses feature branches and pull requests
+to manage code changes before merging into main.
